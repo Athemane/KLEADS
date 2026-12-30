@@ -1,0 +1,104 @@
+name: Build and validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64 (Windows 10/11 target)
+            os: windows-2022
+            configure_extra: -A x64
+          - name: macOS Intel (Catalina 10.15+)
+            os: macos-15-intel
+            configure_extra: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+          - name: macOS Apple Silicon (Big Sur 11.0+)
+            os: macos-15
+            configure_extra: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          - name: Linux x86_64 (Ubuntu 22.04 baseline)
+            os: ubuntu-22.04
+            configure_extra: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout with JUCE submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install JUCE Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          if apt-cache show libfreetype-dev >/dev/null 2>&1; then
+            freetype_package=libfreetype-dev
+          else
+            freetype_package=libfreetype6-dev
+          fi
+          sudo apt-get install --yes \
+            libasound2-dev libjack-jackd2-dev "$freetype_package" libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+            libegl-dev libglu1-mesa-dev mesa-common-dev xvfb
+
+      - name: Configure
+        shell: bash
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
+          ${{ matrix.configure_extra }}
+
+      - name: Build plugin and tests
+        run: cmake --build build --config Release --parallel
+
+      - name: Run CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Find built VST3 bundle
+        shell: bash
+        run: |
+          vst3_path="$(find build -type d -name 'KLEADS.vst3' -print -quit)"
+          if [ -z "$vst3_path" ]; then
+            echo "KLEADS.vst3 was not found. Bundles found under build:"
+            find build -type d -name '*.vst3' -print
+            exit 1
+          fi
+          echo "Found VST3 bundle: $vst3_path"
+          echo "VST3_PATH=$vst3_path" >> "$GITHUB_ENV"
+
+      - name: Download pluginval 1.0.4 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl --fail --location --retry 3 \
+            'https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip' \
+            --output pluginval_Linux.zip
+          mkdir -p pluginval-bin
+          python3 -m zipfile -e pluginval_Linux.zip pluginval-bin
+          pluginval_bin="$(find pluginval-bin -type f -name pluginval -print -quit)"
+          if [ -z "$pluginval_bin" ]; then
+            echo 'pluginval executable was not found in the 1.0.4 archive.'
+            exit 1
+          fi
+          chmod +x "$pluginval_bin"
+          echo "PLUGINVAL_BIN=$pluginval_bin" >> "$GITHUB_ENV"
+
+      - name: Validate VST3 with pluginval (Windows and macOS)
+        if: runner.os != 'Linux'
+        continue-on-error: true
+        uses: Tracktion/pluginval/validate@v2
+        with:
+          plugins: ${{ env.VST3_PATH }}
+          strictness-level: 5
+
+      - name: Validate VST3 with pluginval 1.0.4 under Xvfb (Linux)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: xvfb-run --auto-servernum "$PLUGINVAL_BIN" --strictness-level 5 --validate "$VST3_PATH"

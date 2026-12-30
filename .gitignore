@@ -1,0 +1,46 @@
+# CMake / build output
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+*.ninja
+build.ninja
+Testing/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Compiled artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.dylib
+*.so
+*.vst3/
+*.component/
+*.app/
+
+# Local files and secrets
+.DS_Store
+Thumbs.db
+*.user
+*.userprefs
+*.suo
+*.log
+.env
+.env.*
+!.env.example
+
+# JUCE is tracked as a submodule; ignore only accidental non-submodule copies.
