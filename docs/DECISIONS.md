@@ -56,7 +56,7 @@ Ajouter une entrée datée pour toute décision d’architecture importante. Les
 ## 2026-12-30 — Validation VST3 par pluginval 1.0.4
 
 - **Décision :** télécharger les binaires de pluginval 1.0.4 dans les jobs Windows/macOS et utiliser la même version dans le job Linux conservé. Les étapes pluginval restent `continue-on-error`.
-- **Raison :** `Tracktion/pluginval/validate@v2` n’est pas un tag d’action publié ; la ligne v2 est en développement/bêta.
+- **Raison :** l’action `tracktion/pluginval@v2` n’a pas pu être résolue par GitHub Actions (« unable to find version `v2` »).
 - **Alternative écartée :** référencer `Tracktion/pluginval/validate@v2` et laisser GitHub échouer à résoudre l’action.
 - **Limite :** pluginval n’établit pas la compatibilité avec un DAW.
 
