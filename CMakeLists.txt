@@ -1,13 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KLEADS VERSION 0.1.0 LANGUAGES CXX)
+project(KLEADS VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CTest)
 option(KLEADS_BUILD_PLUGIN "Build the JUCE VST3 and Standalone targets" ON)
 option(KLEADS_BUILD_TESTS "Build the dependency-free core tests" ${BUILD_TESTING})
 
 add_library(kleads_core STATIC
+    Source/Core/Export/MidiExport.cpp
+    Source/Core/Generation/MidiGenerator.cpp
     Source/Core/Model/Note.cpp
+    Source/Core/Realtime/TimedNoteOff.cpp
+    Source/Core/Realtime/TransportScheduler.cpp
     Source/Shared/Localization/Strings.cpp
 )
 add_library(KLEADS::Core ALIAS kleads_core)
@@ -71,6 +75,7 @@ if(KLEADS_BUILD_PLUGIN)
     )
 
     target_sources(KLEADS PRIVATE
+        Source/Plugin/JuceMidiFileWriter.cpp
         Source/Plugin/PluginProcessor.cpp
         Source/Plugin/PluginEditor.cpp
     )
@@ -91,4 +96,18 @@ if(KLEADS_BUILD_PLUGIN)
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
     )
+
+    if(KLEADS_BUILD_TESTS)
+        add_executable(kleads_juce_export_tests Tests/JuceMidiExportTests.cpp
+            Source/Plugin/JuceMidiFileWriter.cpp)
+        target_include_directories(kleads_juce_export_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+        target_compile_features(kleads_juce_export_tests PRIVATE cxx_std_17)
+        target_link_libraries(kleads_juce_export_tests PRIVATE
+            KLEADS::Core
+            juce::juce_audio_basics
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags
+        )
+        add_test(NAME kleads.juce_midi_export COMMAND kleads_juce_export_tests)
+    endif()
 endif()

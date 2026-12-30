@@ -7,9 +7,9 @@ Une compilation ou un passage de pluginval ne constitue pas un test de compatibi
 | FL Studio | Non testé | Windows 10/11 x64 | VST3 | — | Non testé | — |
 | FL Studio | Non testé | macOS Catalina 10.15+ (Intel x86_64) | VST3 | — | Non testé | — |
 | FL Studio | Non testé | macOS Big Sur 11.0+ (Apple Silicon arm64) | VST3 | — | Non testé | — |
-| Ableton Live | Non testé | Windows 10/11 x64 | VST3 | — | Non testé | — |
-| Ableton Live | Non testé | macOS Catalina 10.15+ (Intel x86_64) | VST3 | — | Non testé | — |
-| Ableton Live | Non testé | macOS Big Sur 11.0+ (Apple Silicon arm64) | VST3 | — | Non testé | — |
+| Ableton Live | Non testé | Windows 10/11 x64 | VST3 | — | Drag & Drop MIDI à tester ; peut échouer | — |
+| Ableton Live | Non testé | macOS Catalina 10.15+ (Intel x86_64) | VST3 | — | Drag & Drop MIDI à tester ; peut échouer | — |
+| Ableton Live | Non testé | macOS Big Sur 11.0+ (Apple Silicon arm64) | VST3 | — | Drag & Drop MIDI à tester ; peut échouer | — |
 | Reaper | Non testé | Windows 10/11 x64 | VST3 | — | Non testé | — |
 | Reaper | Non testé | macOS Catalina 10.15+ (Intel x86_64) | VST3 | — | Non testé | — |
 | Reaper | Non testé | macOS Big Sur 11.0+ (Apple Silicon arm64) | VST3 | — | Non testé | — |
