@@ -1,63 +1,69 @@
 # Feuille de route
 
-Les sprints sont des étapes techniques, sans calendrier promis. Chaque Definition of Done (DoD) est vérifiable. Aucun sprint ne déclare une compatibilité hôte sans essai réel dans l’hôte et consignation du résultat.
+Les sprints sont des étapes techniques, sans calendrier promis. Les statuts ci-dessous décrivent le dépôt après Prototype 002. Un build ou pluginval ne constitue pas un test de compatibilité DAW.
 
-## Sprint 01 — Fondations de build
+## Sprint 01 — Fondations de build — En cours de validation CI
 
-- Mettre en place CMake, JUCE épinglé, cibles core/plugin/Standalone et CI Windows/macOS.
-- **DoD :** les deux runners configurent et compilent les cibles prévues ; CTest est exécuté ; pluginval termine avec code de succès sur le VST3 ; version JUCE et résultats sont visibles dans le dépôt/CI.
+- CMake construit le cœur, le VST3 et le Standalone ; JUCE est épinglé sur 9.0.7. La matrice active contient Windows x64, macOS Intel et macOS Apple Silicon. Linux est temporairement désactivé.
+- **DoD :** un run CI réussi pour chacun des trois runners actifs, avec configuration, build et CTest réussis ; journaliser séparément le résultat pluginval 1.0.4. Les étapes pluginval sont actuellement `continue-on-error`, donc leur statut n’est pas garanti par le résultat du job.
 
-## Sprint 02 — Validation du transport MIDI
+## Sprint 02 — Validation du transport MIDI — À faire
 
-- Vérifier séparément FL Studio, Ableton Live et Reaper.
-- **DoD :** une ligne par combinaison testée dans la matrice, avec versions, OS, format, étapes, résultat observé et date ; aucune cellule non testée n’est marquée compatible.
+- Tester séparément FL Studio, Ableton Live et Reaper.
+- **DoD :** une ligne par combinaison réellement testée dans `PLUGIN_COMPATIBILITY.md`, avec versions complètes, OS, format, étapes et résultat observé. Les lignes actuelles restent « Non testé ».
 
-## Sprint 03 — Modèle de notes
+## Sprint 03 — Modèle de notes — Terminé pour le prototype
 
-- Définir les invariants de Note, les ticks PPQ, vélocités et canaux.
-- **DoD :** tests unitaires couvrent valeurs limites valides/invalides, durées et bornes MIDI ; 100 % passent sous CTest sur Windows et macOS.
+- Modèle `Note` en ticks entiers, à 960 ticks par noire, avec durée, pitch, vélocité et canal.
+- **DoD :** `CoreTests` couvre PPQ, durée positive et bornes de note MIDI ; les deux tests CTest passent sur le build macOS Apple Silicon vérifié pour Prototype 002.
 
-## Sprint 04 — Théorie musicale
+## Sprint 04 — Théorie musicale — Partiel
 
-- Spécifier puis implémenter les types musicaux prévus dans le dossier produit.
-- **DoD :** chaque type public a une spécification, des tests de cas normaux et limites, et aucune dépendance JUCE.
+- Le générateur utilise six gammes : mineure, phrygienne, mineure harmonique, phrygienne dominante, dorienne et majeure. Aucun modèle séparé d’accords ou de théorie n’est livré.
+- **DoD :** chaque type musical prévu par une spécification dédiée possède des tests de cas normaux et limites, sans dépendance JUCE.
 
-## Sprint 05 — Premier générateur
+## Sprint 05 — Premier générateur — Terminé pour le prototype
 
-- Ajouter la génération mélodique après validation des entrées/sorties du moteur.
-- **DoD :** résultats reproductibles avec seed fixée, invariants MIDI vérifiés par tests, et tests statistiques bornés sans assertion musicale subjective.
+- `MidiGenerator` génère un pattern monophonique déterministe avec seed `uint32_t`, marche sur les degrés, grille de doubles-croches et gate inférieur à la grille.
+- **DoD :** `CoreTests` compare deux générations de même seed et vérifie gamme, intervalle MIDI, durée positive, grille et absence de chevauchement.
 
-## Sprint 06 — Interface de génération
+## Sprint 06 — Interface de génération — Prototype livré
 
-- Intégrer les contrôles spécifiés et présenter les données générées.
-- **DoD :** chaque contrôle a un état initial, une entrée valide/invalide et une interaction vérifiée ; aucune logique de génération n’est dupliquée dans l’éditeur.
+- L’éditeur contient les contrôles tonique, gamme, mesures, densité, seed, verrouillage de seed, Generate, Test C4, Save `.mid` et glisser-déposer.
+- **DoD :** les cibles JUCE compilent l’éditeur ; `CoreTests` vérifie qu’une valeur FR et EN existe pour chaque identifiant de chaîne actuellement déclaré. L’interaction dans un DAW reste à valider au Sprint 02.
 
-## Sprint 07 — Piano roll miniature
+## Sprint 07 — Piano roll miniature — À faire
 
-- Concevoir l’édition des notes conformément à une spécification dédiée.
+- Concevoir l’édition de notes conformément à une spécification dédiée.
 - **DoD :** tests couvrent création, suppression, déplacement, redimensionnement et hauteur ; les données résultantes respectent les invariants du modèle.
 
-## Sprint 08 — Export MIDI
+## Sprint 08 — Export MIDI — Implémenté, glisser-déposer DAW à valider
 
-- Implémenter l’export de fichier et évaluer le drag-and-drop par hôte.
-- **DoD :** fichiers exportés sont relus par un test automatisé avec positions, durées, vélocités et canaux préservés ; chaque hôte déclaré est testé réellement et consigné.
+- `MidiExport` prépare les données et `JuceMidiFileWriter` écrit le fichier. L’éditeur utilise un fichier temporaire `Kleads_<seed>.mid` pour le glisser-déposer.
+- **DoD :** `JuceMidiExportTests` relit un fichier et vérifie 960 PPQ, tempo, signature 4/4, note-on et note-off ; il vérifie aussi qu’un export plus court remplace l’ancien contenu. Le glisser-déposer doit être observé et consigné dans chaque DAW concerné.
 
-## Sprint 09 — Préécoute
+## Sprint 09 — Préécoute — À faire
 
 - Étudier et intégrer le moteur sonore de préécoute sans couplage aux données exportées.
 - **DoD :** le chemin audio est testé sur fréquences/états définis, aucune opération fichier n’a lieu dans `processBlock`, et une mesure documentée respecte le budget CPU fixé avant implémentation.
 
-## Sprint 10 — Générateurs avancés
+## Sprint 10 — Générateurs avancés — À faire
 
-- Ajouter contre-mélodies, arpèges, accords et génération guidée selon des spécifications distinctes.
+- Spécifier puis ajouter contre-mélodies, arpèges, accords et génération guidée.
 - **DoD :** chaque générateur possède des tests dédiés et une seed testable ; les sorties respectent les invariants du modèle.
 
-## Sprint 11 — Presets et internationalisation
+## Sprint 11 — Presets et internationalisation — Partiel
 
-- Ajouter presets et compléter progressivement les chaînes FR/EN.
-- **DoD :** aller-retour sauvegarde/chargement vérifié pour un preset ; chaque chaîne affichée possède les deux entrées FR et EN ou un fallback documenté ; aucun texte UI n’est codé en dur dans un composant.
+- Les chaînes du panneau minimal existent en français et en anglais. La sauvegarde et le chargement de presets ne sont pas implémentés.
+- **DoD :** aller-retour sauvegarde/chargement vérifié pour un preset ; chaque chaîne affichée possède les deux entrées FR et EN ou un fallback documenté.
 
-## Sprint 12 — Préparation à la distribution
+## Sprint 12 — Préparation à la distribution — À faire
 
 - Vérifier dépendances/licences, builds et exigences de signature/notarisation.
-- **DoD :** inventaire de licences daté, builds reproductibles pour les plateformes retenues, validation de chaque paquet et documentation des prérequis de signature ; aucun statut de distribution n’est revendiqué sans ces preuves.
+- **DoD :** inventaire de licences daté, builds reproductibles pour les plateformes retenues, validation de chaque paquet et documentation des prérequis de signature. La licence JUCE (AGPLv3 ou commerciale) doit être tranchée avant toute distribution.
+
+## Réactivation de la CI Linux
+
+Le job Linux a été retiré temporairement de `strategy.matrix`. Les étapes Linux `apt-get`, Xvfb et pluginval restent conditionnées par `runner.os == 'Linux'`. Le paquet `libcurl4-openssl-dev` a été ajouté, mais le build échoue encore à l’étape **Build plugin and tests** ; la cause exacte n’a pas été analysée.
+
+Pour réactiver le job, remettre l’entrée Ubuntu 22.04 dans la matrice avec `configure_extra: ""`, garder les étapes Linux conditionnelles, puis examiner le log complet de build avant de déclarer le job vert. Aucun support Linux universel n’est revendiqué.

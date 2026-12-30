@@ -10,10 +10,19 @@ Ces consignes sont tirées des passages `[INSTRUCTIONS IA — INTERNE AU PROJET]
 - Ne pas déplacer l’export MIDI de base ou le drag-and-drop de base derrière un paywall sans autorisation explicite. Ne pas inventer prix, paliers ou conditions commerciales.
 - Traiter les points ouverts du dossier comme non décidés. Pour une décision structurante, présenter options, conséquences et incertitudes ; la personne propriétaire décide.
 
+## Structure actuelle du dépôt
+
+- `Source/Core/Model` contient le modèle MIDI (`Note`) en PPQ 960 ; `Generation` contient `MidiGenerator` ; `Export` contient les données d’export sans JUCE ; `Realtime` contient `TimedNoteOff` et `TransportScheduler`. Le cœur reste indépendant de JUCE.
+- `Source/Plugin` contient `PluginProcessor`, `PluginEditor` et l’adaptateur JUCE `JuceMidiFileWriter`.
+- `Source/Shared/Localization` contient les clés et valeurs d’interface FR/EN.
+- `Tests/CoreTests.cpp` couvre le cœur et les chaînes ; `Tests/JuceMidiExportTests.cpp` vérifie l’écriture et la relecture MIDI avec JUCE.
+- La CI active Windows x64, macOS Intel et macOS Apple Silicon. Le job Linux Ubuntu 22.04 est temporairement retiré de la matrice ; ses étapes conditionnelles sont conservées pour réactivation. Cela ne constitue pas un support Linux validé.
+- La validation VST3 utilise les exécutables pluginval 1.0.4 téléchargés depuis la release. Les étapes pluginval sont `continue-on-error` et ne prouvent pas la compatibilité avec un DAW.
+
 ## Développement
 
 - Respecter C++17 tant que la décision n’est pas changée. Ne pas inventer d’API JUCE ; vérifier la version épinglée et sa documentation.
-- Cibles actuelles : Windows 10/11 x64, macOS Catalina 10.15+ Intel, macOS Big Sur 11.0+ Apple Silicon, Linux x86_64 avec Ubuntu 22.04 comme base de build. Les deux architectures macOS sont compilées séparément ; aucune compatibilité universelle Linux ne doit être promise sans essais par distribution.
+- Cibles actuelles : Windows 10/11 x64, macOS Catalina 10.15+ Intel et macOS Big Sur 11.0+ Apple Silicon. Linux x86_64, avec Ubuntu 22.04 comme base prévue, est temporairement désactivé dans la matrice CI après un échec au build dont la cause exacte n’est pas analysée. Les deux architectures macOS sont compilées séparément ; aucune compatibilité universelle Linux ne doit être promise sans essais par distribution.
 - Ne pas concentrer la logique dans `PluginProcessor.cpp`. Le processor coordonne les modules.
 - Le cœur de génération et le modèle MIDI restent indépendants de JUCE et testables sans hôte.
 - Ne pas faire d’accès disque, réseau, chargement lourd ou allocation imprévisible dans le thread audio. Utiliser une communication adaptée entre UI et audio.

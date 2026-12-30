@@ -1,98 +1,97 @@
 # KLEADS
 
-KLEADS est un plugin de génération MIDI pour les producteurs de musique électronique. Il génère des données MIDI ; il ne contient ni banque de sons ni sampler. La préécoute sonore, le transport MIDI vers l’hôte et l’export de fichiers MIDI sont des responsabilités distinctes.
+KLEADS est un plugin générateur MIDI pour les producteurs de musique électronique. Il génère et exporte des données MIDI ; il ne contient ni synthétiseur, ni sampler, ni banque de sons.
 
-## État du projet
+## Prototype 002
 
-Le dépôt est au stade de fondation technique. Le tag JUCE retenu est `9.0.7`, mais le sous-module n’a pas pu être cloné dans cette session faute de résolution réseau vers GitHub. La licence à appliquer avant distribution reste à vérifier. Aucune compatibilité DAW n’est déclarée tant qu’elle n’a pas été testée dans l’hôte concerné.
+- `MidiGenerator` génère un pattern déterministe avec une seed `uint32_t`, six gammes et une grille de doubles-croches en 4/4.
+- Le modèle de note utilise 960 ticks par noire. `MidiExport` décrit les données d’export sans JUCE ; `JuceMidiFileWriter` écrit le fichier MIDI avec tempo et signature 4/4.
+- `TimedNoteOff` gère la note de test C4 de 250 ms entre blocs audio. `TransportScheduler` ordonnance les notes selon BPM, PPQ et état de lecture de l’hôte.
+- L’éditeur contient les contrôles de génération, Test C4, Save `.mid` et glisser-déposer. Les chaînes de l’interface minimale existent en français et anglais.
+- Les tests sont `Tests/CoreTests.cpp` et `Tests/JuceMidiExportTests.cpp`.
 
-## Cibles
+Le générateur, l’export fichier, le transport MIDI vers l’hôte et toute préécoute sonore sont des responsabilités distinctes. Aucune préécoute sonore n’est implémentée.
 
-- Windows 10/11 x64 ; macOS Catalina 10.15 minimum sur Intel et macOS Big Sur 11.0 minimum sur Apple Silicon ; Linux x86_64 avec Ubuntu 22.04 comme base CI
-- C++17 et CMake
-- VST3 et Standalone d’abord ; AU sera étudié séparément
-- JUCE en sous-module Git dans `external/JUCE`, tag retenu `9.0.7`
-- Cœur de données MIDI et de génération indépendant de JUCE
+## Cibles et état de la CI
 
-## Arborescence
+- Windows 10/11 x64 avec VST3 et Standalone.
+- macOS Catalina 10.15 minimum sur Intel x86_64 et macOS Big Sur 11.0 minimum sur Apple Silicon arm64, compilés séparément.
+- Linux x86_64 avec Ubuntu 22.04 est une cible envisagée, mais son job CI est temporairement désactivé. `libcurl4-openssl-dev` a été ajouté aux dépendances ; le build échoue encore à l’étape **Build plugin and tests**. La cause exacte n’a pas été analysée. Les étapes Linux apt, Xvfb et pluginval sont conservées dans le workflow pour une réactivation ultérieure.
+- Le workflow utilise les binaires pluginval 1.0.4. Ses étapes sont actuellement `continue-on-error` ; leur présence ne certifie pas la compatibilité avec un DAW.
 
-```text
-Source/
-  Core/                 # C++ standard uniquement
-    Generation/         # moteur de génération
-    Model/              # modèle de notes, positions en ticks PPQ
-    Export/             # conversion / export MIDI, sans UI
-  Plugin/               # adaptateurs JUCE : processor et editor
-  Shared/               # chaînes FR/EN et utilitaires partagés sans logique musicale
-Tests/                  # tests unitaires du cœur et tests d’intégration ciblés
-docs/                   # décisions, feuille de route, compatibilité DAW
-external/JUCE/          # sous-module JUCE, une fois le tag validé
-```
+Aucune compatibilité DAW n’est déclarée sans essai réel. Voir [la matrice de compatibilité](docs/PLUGIN_COMPATIBILITY.md).
 
-Le modèle temporel cible est de 960 ticks par noire. Les positions et durées sont des entiers en ticks ; le cœur ne dépend pas de JUCE. Génération MIDI, préécoute, transport vers le DAW et export restent séparés.
+## Prérequis
 
-## Configuration et compilation
+- Git avec support des sous-modules.
+- CMake 3.22 ou plus récent.
+- Compilateur C++17 et outils de build de la plateforme.
+- Windows : Visual Studio 2022 avec la charge de travail **Desktop development with C++**.
+- macOS : Xcode et ses outils en ligne de commande.
+- JUCE est épinglé au tag `9.0.7` dans `external/JUCE`.
 
-Prérequis : Git avec prise en charge des sous-modules, CMake, un compilateur C++17, Visual Studio 2022 avec les composants C++ desktop sous Windows ou Xcode sous macOS. Depuis la racine du dépôt, ajouter une seule fois le sous-module épinglé, puis l’initialiser sur tout clone :
+À la racine du dépôt, initialiser le sous-module sur un clone neuf :
 
 ```sh
-git submodule add --depth 1 --branch 9.0.7 https://github.com/juce-framework/JUCE.git external/JUCE
 git submodule update --init --recursive
 ```
 
-Configuration et compilation :
+## Compilation et tests
 
-**Windows 11 — PowerShell**
+### Windows 10/11 — PowerShell
 
 ```powershell
-cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
+cmake -S . -B build-win -A x64 -DCMAKE_BUILD_TYPE=Release -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
+cmake --build build-win --config Release --parallel
+ctest --test-dir build-win -C Release --output-on-failure
 ```
 
-**macOS Intel — zsh**
+### macOS Intel — zsh
 
 ```zsh
-cmake -S . -B build-intel -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
-cmake --build build-intel --config Release --parallel
-ctest --test-dir build-intel -C Release --output-on-failure
+cmake -S . -B build-macos-intel -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
+cmake --build build-macos-intel --config Release --parallel
+ctest --test-dir build-macos-intel -C Release --output-on-failure
 ```
 
-**macOS Apple Silicon — zsh**
+### macOS Apple Silicon — zsh
 
 ```zsh
-cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
-cmake --build build-arm64 --config Release --parallel
-ctest --test-dir build-arm64 -C Release --output-on-failure
+cmake -S . -B build-macos-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
+cmake --build build-macos-arm64 --config Release --parallel
+ctest --test-dir build-macos-arm64 -C Release --output-on-failure
 ```
 
-**Linux x86_64 — Ubuntu 22.04 ou dérivée**
+Avec les deux options de build activées, CTest enregistre `kleads.core` et `kleads.juce_midi_export`. La compilation et CTest ne remplacent pas un test dans un DAW.
 
-Installer les dépendances JUCE :
+## Installation du VST3 local
 
-```sh
-sudo apt-get update
-sudo apt-get install --yes libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev
+Avec une configuration Release, JUCE produit normalement le bundle sous `KLEADS_artefacts/Release/VST3/KLEADS.vst3` dans le dossier de build.
+
+**Windows — PowerShell** (copie système, ouvrir PowerShell avec les droits nécessaires) :
+
+```powershell
+$Vst3Directory = Join-Path $env:CommonProgramFiles 'VST3'
+New-Item -ItemType Directory -Force $Vst3Directory | Out-Null
+Copy-Item -LiteralPath 'build-win\KLEADS_artefacts\Release\VST3\KLEADS.vst3' -Destination $Vst3Directory -Recurse -Force
 ```
 
-Puis configurer et compiler :
+**macOS — zsh** (exemple Apple Silicon ; remplacer le dossier de build pour Intel) :
 
-```sh
-cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release -DKLEADS_BUILD_PLUGIN=ON -DKLEADS_BUILD_TESTS=ON
-cmake --build build-linux --config Release --parallel
-ctest --test-dir build-linux -C Release --output-on-failure
+```zsh
+mkdir -p "$HOME/Library/Audio/Plug-Ins/VST3"
+ditto build-macos-arm64/KLEADS_artefacts/Release/VST3/KLEADS.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/KLEADS.vst3"
 ```
 
-Ubuntu 22.04 est la base de compilation et de validation CI ; la compatibilité avec chaque distribution Linux doit être testée séparément.
+Redémarrer ou rescanner les plugins dans le DAW après installation.
 
-## Tests
+## Documentation
 
-CTest est prévu pour les tests du cœur indépendant de JUCE. Les tests de compatibilité MIDI doivent être consignés par DAW, version, OS, format et résultat dans `docs/PLUGIN_COMPATIBILITY.md`. Une compilation seule ne prouve pas le transport MIDI dans un hôte.
+- [Feuille de route](docs/ROADMAP.md)
+- [Décisions techniques](docs/DECISIONS.md)
+- [Compatibilité plugin / DAW](docs/PLUGIN_COMPATIBILITY.md)
+- [Consignes pour assistants](AGENTS.md)
 
-## Internationalisation
+## Licence
 
-Les chaînes d’interface doivent être adressées par des clés et avoir une valeur française et anglaise dès leur création. La traduction complète de l’interface n’est pas encore entreprise.
-
-## Licence et distribution
-
-La licence JUCE applicable et les licences des dépendances doivent être vérifiées avant toute distribution. Ce dépôt ne fixe pas de licence produit.
+La licence produit n’est pas fixée ici. Le choix de licence JUCE (AGPLv3 ou commerciale) doit être tranché et vérifié avant toute distribution.
