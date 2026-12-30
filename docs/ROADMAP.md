@@ -1,6 +1,6 @@
 # Feuille de route
 
-Les sprints sont des étapes techniques, sans calendrier promis. Les statuts ci-dessous décrivent le dépôt après Prototype 002. Un build ou pluginval ne constitue pas un test de compatibilité DAW.
+Les sprints sont des étapes techniques, sans calendrier promis. Les statuts ci-dessous décrivent le dépôt après Prototype 003. Un build ou pluginval ne constitue pas un test de compatibilité DAW.
 
 ## Sprint 01 — Fondations de build — En cours de validation CI
 
@@ -15,12 +15,14 @@ Les sprints sont des étapes techniques, sans calendrier promis. Les statuts ci-
 ## Sprint 03 — Modèle de notes — Terminé pour le prototype
 
 - Modèle `Note` en ticks entiers, à 960 ticks par noire, avec durée, pitch, vélocité et canal.
-- **DoD :** `CoreTests` couvre PPQ, durée positive et bornes de note MIDI ; les deux tests CTest passent sur le build macOS Apple Silicon vérifié pour Prototype 002.
+- **DoD :** `CoreTests` couvre PPQ, durée positive et bornes de note MIDI ; `kleads.core` passe sous CTest sur le build macOS Apple Silicon. Le module Theory est couvert séparément au Sprint 04.
 
-## Sprint 04 — Théorie musicale — Partiel
+## Sprint 04 — Théorie musicale — Terminé pour Prototype 003 (validation locale macOS)
 
-- Le générateur utilise six gammes : mineure, phrygienne, mineure harmonique, phrygienne dominante, dorienne et majeure. Aucun modèle séparé d’accords ou de théorie n’est livré.
-- **DoD :** chaque type musical prévu par une spécification dédiée possède des tests de cas normaux et limites, sans dépendance JUCE.
+- `Source/Core/Theory` fournit les noms de classes de hauteur, les six gammes partagées avec `MidiGenerator`, les intervalles, les transpositions, huit qualités d’accord avec renversements et la résolution de triades diatoniques depuis des degrés romains.
+- `MidiGenerator` lit les définitions de gammes du module Theory. Un test de caractérisation compare la séquence de notes, durées, vélocités et canaux à la sortie seedée antérieure.
+- **DoD :** `kleads.theory` passe sous CTest et vérifie les 12 classes avec deux écritures, six tables de gammes, bornes MIDI, huit qualités et tous leurs renversements, `I-V-vi-IV`, degrés invalides et définitions non heptatoniques ; `kleads.core` passe avec la séquence seedée de référence. Ces deux tests ont été exécutés localement sur macOS Apple Silicon.
+- **Limite :** les progressions acceptent des triades diatoniques, jusqu’à 16 degrés. Les progressions avec accords de septième ne sont pas incluses dans cette syntaxe.
 
 ## Sprint 05 — Premier générateur — Terminé pour le prototype
 

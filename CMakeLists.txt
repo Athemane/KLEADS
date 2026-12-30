@@ -12,6 +12,7 @@ add_library(kleads_core STATIC
     Source/Core/Model/Note.cpp
     Source/Core/Realtime/TimedNoteOff.cpp
     Source/Core/Realtime/TransportScheduler.cpp
+    Source/Core/Theory/Theory.cpp
     Source/Shared/Localization/Strings.cpp
 )
 add_library(KLEADS::Core ALIAS kleads_core)
@@ -25,6 +26,11 @@ if(KLEADS_BUILD_TESTS)
     target_link_libraries(kleads_core_tests PRIVATE KLEADS::Core)
     target_compile_features(kleads_core_tests PRIVATE cxx_std_17)
     add_test(NAME kleads.core COMMAND kleads_core_tests)
+
+    add_executable(kleads_theory_tests Tests/TheoryTests.cpp)
+    target_link_libraries(kleads_theory_tests PRIVATE KLEADS::Core)
+    target_compile_features(kleads_theory_tests PRIVATE cxx_std_17)
+    add_test(NAME kleads.theory COMMAND kleads_theory_tests)
 endif()
 
 if(KLEADS_BUILD_PLUGIN)

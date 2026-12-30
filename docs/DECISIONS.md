@@ -60,6 +60,19 @@ Ajouter une entrée datée pour toute décision d’architecture importante. Les
 - **Alternative écartée :** référencer `Tracktion/pluginval/validate@v2` et laisser GitHub échouer à résoudre l’action.
 - **Limite :** pluginval n’établit pas la compatibilité avec un DAW.
 
+## 2026-12-30 — Module Theory et gammes partagées
+
+- **Décision :** ajouter `Source/Core/Theory` comme module C++17 indépendant de JUCE et y conserver une seule table canonique pour les six gammes. `MidiGenerator` consomme cette table en gardant son nom de type `core::Scale` et son ordre de tirage.
+- **Raison :** centraliser les intervalles de gammes sans modifier le comportement seedé du générateur. Le test de caractérisation compare sa séquence complète de notes, durées, vélocités et canaux.
+- **Alternative écartée :** garder une seconde table de gammes dans `MidiGenerator`, ou changer le moteur aléatoire pendant cette refactorisation.
+
+## 2026-12-30 — Grammaire des progressions romaines
+
+- **Décision :** accepter les degrés `I` à `VII` séparés par des tirets, avec casse correspondant à la qualité diatonique ; résoudre des triades seulement, et limiter la sortie à 16 accords stockés dans un tableau fixe.
+- **Raison :** fournir une représentation bornée, testable et sans allocation pour le cœur, avec un échec complet si une entrée est invalide.
+- **Alternative écartée :** renvoyer une progression partielle, ou ajouter une syntaxe de qualité/accords de septième non spécifiée.
+- **Limite :** les huit qualités d’accord, y compris les septièmes, sont constructibles séparément ; la grammaire des progressions ne les encode pas.
+
 ## 2026-12-30 — Suspension temporaire du job Linux
 
 - **Décision :** retirer Linux de la matrice CI sans supprimer les étapes Linux conditionnelles de dépendances, Xvfb et pluginval.

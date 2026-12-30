@@ -7,20 +7,6 @@
 namespace kleads::core {
 namespace {
 
-using IntervalSet = std::array<std::uint8_t, 7>;
-
-[[nodiscard]] bool getIntervals(Scale scale, IntervalSet& intervals) noexcept {
-    switch (scale) {
-        case Scale::minor: intervals = {0, 2, 3, 5, 7, 8, 10}; return true;
-        case Scale::phrygian: intervals = {0, 1, 3, 5, 7, 8, 10}; return true;
-        case Scale::harmonicMinor: intervals = {0, 2, 3, 5, 7, 8, 11}; return true;
-        case Scale::phrygianDominant: intervals = {0, 1, 4, 5, 7, 8, 10}; return true;
-        case Scale::dorian: intervals = {0, 2, 3, 5, 7, 9, 10}; return true;
-        case Scale::major: intervals = {0, 2, 4, 5, 7, 9, 11}; return true;
-    }
-    return false;
-}
-
 [[nodiscard]] std::uint32_t boundedRandom(std::mt19937& engine,
                                           std::uint32_t minimum,
                                           std::uint32_t maximum) noexcept {
@@ -42,10 +28,10 @@ using IntervalSet = std::array<std::uint8_t, 7>;
 } // namespace
 
 bool isValid(const GenerationParameters& parameters) noexcept {
-    IntervalSet intervals{};
+    const auto scale = theory::scaleDefinition(parameters.scale);
     const bool validMeasures = parameters.measures == 1 || parameters.measures == 2 ||
                                parameters.measures == 4 || parameters.measures == 8;
-    return parameters.tonic <= 11 && getIntervals(parameters.scale, intervals) && validMeasures &&
+    return parameters.tonic <= 11 && scale.has_value() && validMeasures &&
            std::isfinite(parameters.density) && parameters.density >= 0.0 &&
            parameters.density <= 1.0 && parameters.minimumPitch <= parameters.maximumPitch &&
            parameters.maximumPitch <= 127;
@@ -58,15 +44,15 @@ Pattern generatePattern(const GenerationParameters& parameters) {
 
     pattern.measures = parameters.measures;
 
-    IntervalSet intervals{};
-    if (!getIntervals(parameters.scale, intervals))
+    const auto scale = theory::scaleDefinition(parameters.scale);
+    if (!scale || !theory::isHeptatonic(*scale))
         return pattern;
 
     std::array<std::uint8_t, 128> scalePitches{};
     std::size_t pitchCount = 0;
     for (int pitch = parameters.minimumPitch; pitch <= parameters.maximumPitch; ++pitch) {
         const auto relativePitchClass = static_cast<std::uint8_t>((pitch - parameters.tonic + 12) % 12);
-        for (const auto interval : intervals) {
+        for (const auto interval : scale->semitoneOffsets) {
             if (relativePitchClass == interval) {
                 scalePitches[pitchCount++] = static_cast<std::uint8_t>(pitch);
                 break;

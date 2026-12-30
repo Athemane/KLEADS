@@ -107,6 +107,22 @@ int main() {
     const auto firstPattern = core::generatePattern(parameters);
     const auto secondPattern = core::generatePattern(parameters);
     expect(!firstPattern.notes.empty(), "generator produces notes for valid parameters");
+    constexpr std::array<std::int64_t, 34> baselineTicks{
+        0, 960, 1440, 1920, 2400, 2640, 3360, 3600, 3840, 4080, 4320, 4560, 4800, 5040,
+        5760, 6240, 6480, 6720, 6960, 7680, 8640, 8880, 9360, 10080, 10320, 10560, 11280,
+        11520, 12000, 12720, 13440, 14400, 14640, 14880};
+    constexpr std::array<std::uint8_t, 34> baselinePitches{
+        62, 63, 60, 63, 67, 65, 68, 67, 70, 72, 68, 70, 72, 68, 70, 72, 70,
+        67, 70, 72, 72, 72, 70, 68, 65, 68, 67, 68, 65, 63, 65, 63, 65, 62};
+    expect(firstPattern.notes.size() == baselineTicks.size(),
+           "refactor preserves the characterized seeded note count");
+    for (std::size_t index = 0; index < baselineTicks.size(); ++index) {
+        const auto& note = firstPattern.notes[index];
+        expect(note.startTick == baselineTicks[index] && note.pitch == baselinePitches[index] &&
+                   note.lengthTicks == 216 && note.channel == 1 &&
+                   note.velocity == (baselineTicks[index] % 960 == 0 ? 100 : 88),
+               "refactor preserves the characterized seeded note sequence");
+    }
     expect(firstPattern.notes.size() == secondPattern.notes.size(),
            "same seed produces same note count");
     for (std::size_t index = 0; index < firstPattern.notes.size(); ++index) {

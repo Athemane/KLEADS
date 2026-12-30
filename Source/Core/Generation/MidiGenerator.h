@@ -1,20 +1,12 @@
 #pragma once
 
 #include "Core/Model/Note.h"
+#include "Core/Theory/Theory.h"
 
 #include <cstdint>
 #include <vector>
 
 namespace kleads::core {
-
-enum class Scale : std::uint8_t {
-    minor,
-    phrygian,
-    harmonicMinor,
-    phrygianDominant,
-    dorian,
-    major
-};
 
 struct GenerationParameters {
     std::uint8_t tonic = 0;
