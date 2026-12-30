@@ -1,6 +1,6 @@
 # Consignes pour les assistants IA
 
-Ces consignes sont tirées des passages `[INSTRUCTIONS IA — INTERNE AU PROJET]` de `docs/KLEADS_Dossier_Complet_Projet.txt`. Elles complètent les instructions de la personne propriétaire du projet et ne les remplacent pas.
+Ces consignes décrivent les règles de travail du projet. Elles complètent les instructions de la personne propriétaire du projet et ne les remplacent pas.
 
 ## Produit et portée
 
